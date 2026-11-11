@@ -3,10 +3,11 @@ infrastructure:
     host: "127.0.0.1"
     port: 3306
     username: root
+    # Set the real password in the private config file, keep it empty here
+    password: ""
     pool_size: 100
     pool_recycle: 7200
     database: aops
-    username: root
   redis:
     host: "127.0.0.1"
     port: 6379
