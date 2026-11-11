@@ -3,11 +3,11 @@
 Description: setup up the A-ops utils module.
 """
 import os
-from distutils.sysconfig import get_python_lib
+import sysconfig
 
 from setuptools import find_packages, setup
 
-MAP_XML = os.path.join(get_python_lib(), "vulcanus", "restful", "resp")
+MAP_XML = os.path.join(sysconfig.get_paths()["purelib"], "vulcanus", "restful", "resp")
 setup(
     name="aops-vulcanus",
     version="2.1.0",
