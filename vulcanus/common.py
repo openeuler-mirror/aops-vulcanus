@@ -185,7 +185,7 @@ class TimeUtils:
         """
         if all([starttime, endtime]):
             if not ValidateUtils.validate_time(endtime, cls.TIME_FORMAT):
-                LOGGER.error('The start time format is not correct, please refer to %s', cls.TIME_FORMAT)
+                LOGGER.error('The end time format is not correct, please refer to %s', cls.TIME_FORMAT)
                 return
             if not ValidateUtils.validate_time(starttime, cls.TIME_FORMAT):
                 LOGGER.error('The start time format is not correct, please refer to %s', cls.TIME_FORMAT)
