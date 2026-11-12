@@ -147,7 +147,7 @@ class ZookeeperRegisterCenter(RegisterCenter):
         children = self.get_children(service_path)
 
         for child in children:
-            data, _ = self.zk.get("/%s/%s" % (service_path, child))
+            data, _ = self.zk.get(f"{service_path}/{child}")
             services.append(json.loads(data.decode('utf-8')))
 
         return services
@@ -168,7 +168,7 @@ class ZookeeperRegisterCenter(RegisterCenter):
             return None
 
         child = choice(children)
-        data, _ = self.zk.get("/%s/%s" % (service_path, child))
+        data, _ = self.zk.get(f"{service_path}/{child}")
         service = json.loads(data.decode('utf-8'))
 
         return service
