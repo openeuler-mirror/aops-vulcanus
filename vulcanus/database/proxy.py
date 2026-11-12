@@ -147,7 +147,7 @@ class MysqlProxy(DataBaseProxy):
             exc_tb: Abnormal table
 
         """
-        if isinstance(exc_type, (AttributeError)):
+        if exc_type is not None and issubclass(exc_type, AttributeError):
             raise SQLAlchemyError(exc_val)
 
         if self.session:
