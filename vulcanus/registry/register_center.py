@@ -19,13 +19,13 @@ from vulcanus.registry.register_service.zookeeper import ZookeeperRegisterCenter
 
 
 class Service:
-    def __init__(self, hosts, center_type: str = RegisterCenter.CONFIG):
+    def __init__(self, hosts, center_type: str = RegisterCenter.ZOOKEEPER):
         """
         Initialize the Service object.
 
         Args:
             hosts (str): host addresses for the register center. e.g 127.0.0.1:2181
-            center_type (str, optional): The type of register center. Defaults to RegisterCenter.CONFIG.
+            center_type (str, optional): The type of register center. Defaults to RegisterCenter.ZOOKEEPER.
         """
         if center_type not in RegisterCenter.meta:
             raise ConfigurationError("Unsupported register center type")
@@ -41,12 +41,15 @@ class Service:
 
         Returns:
             Optional[Any]: The initialized register center object.
+
+        Raises:
+            ConfigurationError: If no register center implementation is available for the given type.
         """
         if center_type == RegisterCenter.ZOOKEEPER:
             center = ZookeeperRegisterCenter(self._hosts)
             return center
 
-        return None
+        raise ConfigurationError(f"Register center implementation for '{center_type}' is not available")
 
     def connect(self) -> None:
         """
