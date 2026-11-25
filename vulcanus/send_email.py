@@ -94,7 +94,7 @@ class Email:
             </table>
         """
         table_html = (
-            '<table border="1" border="1" cellpadding="5" cellspacing="0" '
+            '<table border="1" cellpadding="5" cellspacing="0" '
             'style="text-align: center;border-collapse:collapse"  width="100%"><tr>'
         )
         for column in thead:
