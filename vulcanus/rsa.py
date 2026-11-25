@@ -43,7 +43,10 @@ def sign_data(data, private_key):
 
 def verify_signature(data, signature, public_key):
     data = str(recursive_sort(data)).encode()
-    signature = bytes.fromhex(signature)
+    try:
+        signature = bytes.fromhex(signature)
+    except (TypeError, ValueError):
+        return False
     try:
         public_key.verify(
             signature,
@@ -52,7 +55,7 @@ def verify_signature(data, signature, public_key):
             hashes.SHA256(),
         )
         return True
-    except InvalidSignature as e:
+    except InvalidSignature:
         return False
 
 
