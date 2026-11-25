@@ -89,12 +89,16 @@ class TimedTask:
         This method offers basic parameter check, you can rewrite this method if there are other check items
         """
         timed = self.timed_config.get("timed")
+        if not timed:
+            LOGGER.error("Missing 'timed' section for scheduled task %s.", self.task_id)
+            return False
+
         trigger = timed.get("trigger")
         if trigger not in self.timed_type:
             LOGGER.error("Wrong trigger parameter for timed tasks : %s.", trigger)
             return False
 
-        if ("day_of_week" in timed and "hour" in timed) or ("minutes" in timed):
+        if ("day_of_week" in timed and "hour" in timed) or ("minute" in timed):
             return True
 
         LOGGER.error("Missing required fields when creating scheduled task.")
@@ -167,7 +171,11 @@ class TimedTaskManager:
             if task_name is None:
                 LOGGER.warning("Missing task name for a timed task, please check")
                 continue
-            config["timed"]["id"] = task_name
+            timed = config.get("timed")
+            if timed is None:
+                LOGGER.warning("Missing 'timed' section for timed task %s, ignore it", task_name)
+                continue
+            timed["id"] = task_name
             result[task_name] = config
 
         return result
