@@ -202,7 +202,10 @@ class TimeUtils:
 
         starttime = starttime if isinstance(starttime, str) else starttime.strftime(cls.TIME_FORMAT)
         endtime = endtime if isinstance(endtime, str) else endtime.strftime(cls.TIME_FORMAT)
-        starttime, endtime = cls.time_transfer(starttime, endtime)
+        transfered_time = cls.time_transfer(starttime, endtime)
+        if transfered_time is None:
+            return
+        starttime, endtime = transfered_time
 
         return [starttime, endtime]
 
