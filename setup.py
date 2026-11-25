@@ -27,7 +27,14 @@ setup(
         "apscheduler",
         "retrying",
         "kazoo",
+        "PyJWT",
+        "redis",
+        "cryptography",
+        "kafka-python",
     ],
+    extras_require={
+        "prometheus": ["prometheus-api-client"],
+    },
     data_files=[
         ("/etc/aops", ["conf/aops-config.yml"]),
         (MAP_XML, ["vulcanus/restful/resp/map.xml"]),
