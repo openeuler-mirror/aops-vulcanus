@@ -38,6 +38,9 @@ class TestAlign(unittest.TestCase):
         with self.assertRaises(ValueError):
             make_time_series(0, [1, 10], [[1, 5]])
 
+    def test_make_time_series_with_empty_data(self):
+        self.assertEqual(make_time_series(5, [1, 10], []), [])
+
     def test_handle_right_boundary(self):
         time_index = 3
         time_series = [1, 6, 11, 16, 21]
