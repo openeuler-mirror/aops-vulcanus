@@ -341,11 +341,18 @@ class BaseResponse(Resource):
                 if not host_id:
                     return api_view(self, host_id=host_id, *args, **kwargs)
 
-                if not cache.get_user_group_hosts():
+                user_groups = cache.get_user_group_hosts()
+                if not user_groups:
                     return self.response(code=state.PERMESSION_ERROR)
 
-                host_ids = [host_in for host_ids in cache.all_groups_hosts.values() for host_in in host_ids]
-                if host_id not in host_ids:
+                # Only hosts in the user's own groups are visible to the user.
+                all_groups_hosts = cache.all_groups_hosts
+                allowed_host_ids = {
+                    allowed_host
+                    for group_id in user_groups
+                    for allowed_host in all_groups_hosts.get(group_id, [])
+                }
+                if host_id not in allowed_host_ids:
                     return self.response(code=state.PERMESSION_ERROR)
 
                 return api_view(self, host_id=host_id, *args, **kwargs)

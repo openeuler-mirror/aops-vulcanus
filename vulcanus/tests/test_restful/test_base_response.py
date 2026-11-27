@@ -275,7 +275,7 @@ class TestPermession(BaseTest):
     def test_permession_host_not_allowed(self):
         with patch("vulcanus.cache.RedisCacheManage") as mock_cache:
             mock_cache.return_value.user_role = "NormalUser"
-            mock_cache.return_value.get_user_group_hosts.return_value = True
+            mock_cache.return_value.get_user_group_hosts.return_value = {"group1": "group one"}
             mock_cache.return_value.all_groups_hosts = {"group1": [2, 3]}
             mock_self = MagicMock()
             mock_self.response.return_value = "permission error"
@@ -289,14 +289,28 @@ class TestPermession(BaseTest):
     def test_permession_host_allowed(self):
         with patch("vulcanus.cache.RedisCacheManage") as mock_cache:
             mock_cache.return_value.user_role = "NormalUser"
-            mock_cache.return_value.get_user_group_hosts.return_value = True
-            mock_cache.return_value.all_groups_hosts = {"group1": [1, 2]}
+            mock_cache.return_value.get_user_group_hosts.return_value = {"group1": "group one"}
+            mock_cache.return_value.all_groups_hosts = {"group1": [1, 2], "group2": [3]}
 
             @BaseResponse.permession()
             def api_view(self_, host_id, **kwargs):
                 return "called"
 
             self.assertEqual(api_view(MagicMock(), host_id=1), "called")
+
+    def test_permession_host_in_other_group_denied(self):
+        with patch("vulcanus.cache.RedisCacheManage") as mock_cache:
+            mock_cache.return_value.user_role = "NormalUser"
+            mock_cache.return_value.get_user_group_hosts.return_value = {"group1": "group one"}
+            mock_cache.return_value.all_groups_hosts = {"group1": [1], "group2": [2]}
+            mock_self = MagicMock()
+            mock_self.response.return_value = "permission error"
+
+            @BaseResponse.permession()
+            def api_view(self_, host_id, **kwargs):
+                return "called"
+
+            self.assertEqual(api_view(mock_self, host_id=2), "permission error")
 
 
 if __name__ == "__main__":
