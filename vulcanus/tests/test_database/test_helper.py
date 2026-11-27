@@ -87,6 +87,20 @@ class TestMakeMysqlEngineUrl(unittest.TestCase):
         self.assertEqual(url.port, int(TEST_PORT))
         self.assertEqual(url.database, TEST_DB)
 
+    def test_percent_sequences_in_credentials_are_preserved(self):
+        """Test percent sequences in credentials are not decoded by a parse round trip."""
+        config = MagicMock()
+        config.mysql.host = TEST_HOST
+        config.mysql.port = TEST_PORT
+        config.mysql.username = "us%65r"
+        config.mysql.password = "abc%41def"
+        config.mysql.database = TEST_DB
+
+        url = make_mysql_engine_url(config)
+
+        self.assertEqual(url.username, "us%65r")
+        self.assertEqual(url.password, "abc%41def")
+
 
 class TestTimestampDatetime(unittest.TestCase):
     """Tests for timestamp_datetime function."""
