@@ -152,14 +152,14 @@ class TestVerifyUploadRequest(BaseTest):
     """
 
     @patch("vulcanus.restful.response.BaseResponse.verify_token", return_value=state.TOKEN_ERROR)
-    @patch("vulcanus.restful.response.request")
+    @patch("vulcanus.restful.response.request", new_callable=MagicMock)
     def test_verify_upload_request_token_error(self, mock_request, mock_verify_token):
         mock_request.get_json.return_value = None
         result = BaseResponse.verify_upload_request("/tmp/upload")
         self.assertEqual(result, (state.TOKEN_ERROR, "", ""))
 
     @patch("vulcanus.restful.response.BaseResponse.verify_token", return_value=state.SUCCEED)
-    @patch("vulcanus.restful.response.request")
+    @patch("vulcanus.restful.response.request", new_callable=MagicMock)
     def test_verify_upload_request_no_file(self, mock_request, mock_verify_token):
         mock_request.get_json.return_value = {}
         mock_request.files = {}
@@ -167,7 +167,7 @@ class TestVerifyUploadRequest(BaseTest):
         self.assertEqual(result, (state.PARAM_ERROR, "", ""))
 
     @patch("vulcanus.restful.response.BaseResponse.verify_token", return_value=state.SUCCEED)
-    @patch("vulcanus.restful.response.request")
+    @patch("vulcanus.restful.response.request", new_callable=MagicMock)
     def test_verify_upload_request_save_file(self, mock_request, mock_verify_token):
         import tempfile
 
