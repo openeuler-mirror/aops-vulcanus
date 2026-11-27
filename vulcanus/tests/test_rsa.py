@@ -120,6 +120,11 @@ class TestSignAndVerify(unittest.TestCase):
         result = verify_signature(TEST_DATA, wrong_sig, public_key)
         self.assertFalse(result)
 
+    def test_malformed_signature_returns_false(self):
+        """Test verify_signature returns False for non-hex signature."""
+        _, public_key = generate_rsa_key_pair()
+        self.assertFalse(verify_signature(TEST_DATA, "not-a-hex-signature", public_key))
+
     def test_sign_data_hex_string(self):
         """Test sign_data returns hex string."""
         private_key, _ = generate_rsa_key_pair()
