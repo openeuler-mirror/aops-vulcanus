@@ -62,6 +62,37 @@ class TestConfigPrivateFile(unittest.TestCase):
         finally:
             os.remove(config_path)
 
+    def test_private_config_directory_is_skipped_with_warning(self):
+        file_descriptor, config_path = tempfile.mkstemp(suffix=".ini")
+        try:
+            with os.fdopen(file_descriptor, "w", encoding="utf-8") as config_file:
+                config_file.write("[test]\nkey=1\n")
+
+            with tempfile.TemporaryDirectory() as private_dir:
+                with mock.patch("vulcanus.conf.PRIVATE_INDIVIDUATION_CONFIG", private_dir):
+                    with self.assertLogs("vulcanus.conf", level="WARNING") as captured:
+                        config = Config(config_path)
+
+                self.assertEqual(config.test["KEY"], 1)
+                self.assertFalse(hasattr(config, "private"))
+                self.assertTrue(
+                    any(
+                        record.getMessage().startswith(
+                            "Private configuration path is not a regular file"
+                        )
+                        for record in captured.records
+                    )
+                )
+                self.assertFalse(
+                    any(
+                        "Failed to load private configuration file"
+                        in record.getMessage()
+                        for record in captured.records
+                    )
+                )
+        finally:
+            os.remove(config_path)
+
 
 if __name__ == "__main__":
     unittest.main()
