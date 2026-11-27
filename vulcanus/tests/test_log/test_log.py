@@ -133,6 +133,16 @@ class TestPrepareLogDir(unittest.TestCase):
 
             self.assertTrue(os.path.isdir(log_dir))
 
+    def test_over_permissive_directory_is_normalized_to_log_dir_mode(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            log_dir = os.path.join(temp_dir, "aops")
+            os.mkdir(log_dir)
+            os.chmod(log_dir, 0o777)
+
+            _prepare_log_dir(log_dir)
+
+            self.assertEqual(stat.S_IMODE(os.stat(log_dir).st_mode), LOG_DIR_MODE)
+
 
 if __name__ == "__main__":
     unittest.main()
