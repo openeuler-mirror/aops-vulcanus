@@ -101,7 +101,7 @@ class BaseProducer:
         Args:
             excp (exception): exception of sending message
         """
-        LOGGER.error("Send failed.", exc_info=excp)
+        LOGGER.error("Send failed.", exc_info=(type(excp), excp, excp.__traceback__))
 
     def send_msg(self, topic, value, key=None, partition=None):
         """
