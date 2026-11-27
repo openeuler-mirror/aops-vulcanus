@@ -172,6 +172,24 @@ class TestSingleton(unittest.TestCase):
         self.assertIsNot(first, second)
         self.assertIs(Dummy("first"), first)
 
+    def test_equivalent_arguments_share_instance(self):
+        """Test equivalent positional, keyword, dict, set and kwargs calls."""
+
+        @singleton
+        class Dummy:
+            def __init__(self, value=None, options=None, **kwargs):
+                self.value = value
+                self.options = options
+                self.kwargs = kwargs
+
+        first = Dummy("a", options={"x": 1, "y": 2}, b=2, a=1)
+        second = Dummy(value="a", options={"y": 2, "x": 1}, a=1, b=2)
+
+        self.assertIs(first, second)
+        self.assertIs(Dummy(tags={1, 2}), Dummy(tags={2, 1}))
+        self.assertIsNot(first, Dummy("a", options={"x": 1, "y": 3}, a=1, b=2))
+        self.assertIsNot(Dummy(1), Dummy("1"))
+
 
 if __name__ == "__main__":
     unittest.main()
