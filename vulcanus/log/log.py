@@ -42,7 +42,9 @@ def _prepare_log_dir(log_dir):
             os.chmod(log_dir, desired_mode)
     except OSError as error:
         logging.getLogger(__name__).warning(
-            "Failed to set permissions on log directory %s: %s", log_dir, error
+            "Failed to set permissions on log directory %s: %s",
+            log_dir,
+            error
         )
 
 
