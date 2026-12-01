@@ -312,6 +312,20 @@ class TestPermession(BaseTest):
 
             self.assertEqual(api_view(mock_self, host_id=2), "permission error")
 
+    def test_permession_empty_user_groups(self):
+        with patch("vulcanus.cache.RedisCacheManage") as mock_cache:
+            mock_cache.return_value.user_role = "NormalUser"
+            mock_cache.return_value.get_user_group_hosts.return_value = {}
+            mock_cache.return_value.all_groups_hosts = {"group1": [1]}
+            mock_self = MagicMock()
+            mock_self.response.return_value = "permission error"
+
+            @BaseResponse.permession()
+            def api_view(self_, host_id, **kwargs):
+                return "called"
+
+            self.assertEqual(api_view(mock_self, host_id=1), "permission error")
+
 
 if __name__ == "__main__":
     unittest.main()
