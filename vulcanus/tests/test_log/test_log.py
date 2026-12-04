@@ -143,6 +143,18 @@ class TestPrepareLogDir(unittest.TestCase):
 
             self.assertEqual(stat.S_IMODE(os.stat(log_dir).st_mode), LOG_DIR_MODE)
 
+    def test_special_mode_bits_are_preserved(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            log_dir = os.path.join(temp_dir, "aops")
+            os.mkdir(log_dir)
+            special_bits = stat.S_ISGID | stat.S_ISVTX
+            os.chmod(log_dir, LOG_DIR_MODE | special_bits)
+
+            _prepare_log_dir(log_dir)
+
+            mode = stat.S_IMODE(os.stat(log_dir).st_mode)
+            self.assertEqual(mode, LOG_DIR_MODE | special_bits)
+
 
 if __name__ == "__main__":
     unittest.main()
