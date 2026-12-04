@@ -54,6 +54,7 @@ def singleton(cls):
     """
     Singleton pattern decorator
     Use for create database instance
+
     Args:
         cls: class name
 
