@@ -20,6 +20,7 @@ import inspect
 import logging
 import os
 import stat
+import tempfile
 from functools import partial
 
 import yaml
@@ -253,14 +254,18 @@ class ConfigHandle:
         return default_config_dict
 
     def _parse_global_config_data(self, data: dict):
-
         if data:
-            data.update(
-                {
-                    **data.pop("infrastructure", {}),
-                    **data.pop("services", {}),
-                }
-            )
+            if not isinstance(data, dict):
+                raise RuntimeError("Global configuration must be a mapping")
+            infrastructure = data.pop("infrastructure", {})
+            services = data.pop("services", {})
+            if infrastructure is None:
+                infrastructure = {}
+            if services is None:
+                services = {}
+            if not isinstance(infrastructure, dict) or not isinstance(services, dict):
+                raise RuntimeError("'infrastructure' and 'services' must be mappings")
+            data.update({**infrastructure, **services})
             return data
         return {"include": DEFAULT_CUSTOM_CONF_DIR_PATH}
 
@@ -295,11 +300,17 @@ class ConfigHandle:
         self.load_global_config()
         if self.custom_config_file_name:
             self.load_custom_config()
-        self.parser = JsonObject(self.json_config_data)
+        self.reload()
 
     def reload(self):
-        """Reload configuration."""
-        self.parser = JsonObject(self.json_config_data)
+        """Reload configuration in place so existing references stay valid."""
+        new_parser = JsonObject(self.json_config_data)
+        if self.parser is None:
+            self.parser = new_parser
+        else:
+            # Replace the namespace atomically so concurrent readers never see
+            # a partially cleared configuration.
+            self.parser.__dict__ = new_parser.__dict__
 
     def add_listener(self, watch_node, save_path):
         """
@@ -342,24 +353,99 @@ class ConfigHandle:
         if not data:
             return
 
-        file_permissions = 0o644  # 给指定权限
-        file_descriptor = os.open(save_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, file_permissions)
-        with os.fdopen(file_descriptor, "wb") as file:
-            file.write(data)
+        try:
+            tmp_data = data.decode("utf8")
+        except UnicodeDecodeError:
+            logging.error("Configuration data from config center is not valid UTF-8")
+            return
 
-        tmp_data = data.decode("utf8")
-        if self.is_valid_yaml(tmp_data):
-            if save_path == GLOBAL_CONFIG_PATH:
-                wait_to_update_config = self._parse_global_config_data(yaml.safe_load(tmp_data))
-                wait_to_update_config.update(self.custom_config_data)
-                self.json_config_data.update(wait_to_update_config)
-            else:
-                wait_to_update_config = yaml.safe_load(tmp_data)
-                self.custom_config_data = wait_to_update_config
-                self.json_config_data.update(wait_to_update_config)
-            self.reload()
-        else:
+        if not self.is_valid_yaml(tmp_data):
             logging.error("Failed to load configuration data from config center")
+            return
+
+        parsed_data = yaml.safe_load(tmp_data)
+        if not isinstance(parsed_data, dict):
+            logging.error("Configuration data from config center must be a mapping")
+            return
+
+        # Validate and merge before writing so a bad push cannot corrupt the file.
+        if save_path == GLOBAL_CONFIG_PATH:
+            try:
+                config_update = self._parse_global_config_data(parsed_data)
+                config_update.update(self.custom_config_data)
+            except (RuntimeError, TypeError, ValueError) as error:
+                logging.error("Invalid global configuration from config center: %s", error)
+                return
+            is_global = True
+        else:
+            config_update = parsed_data
+            is_global = False
+
+        try:
+            self._write_config_file(save_path, data)
+        except (OSError, TypeError, ValueError) as error:
+            logging.error("Failed to save configuration data to %s: %s", save_path, error)
+            return
+
+        if is_global:
+            self.json_config_data.update(config_update)
+        else:
+            self.custom_config_data = config_update
+            self.json_config_data.update(config_update)
+        self.reload()
+
+    @staticmethod
+    def _write_config_file(save_path, data):
+        """
+        Write configuration data atomically while preserving file access.
+
+        Args:
+            save_path (str): Path to save the configuration data.
+            data (bytes): Configuration data to write.
+
+        Raises:
+            OSError: If the file cannot be written or replaced.
+        """
+        directory = os.path.dirname(save_path) or "."
+        os.makedirs(directory, exist_ok=True)
+
+        try:
+            existing_stat = os.stat(save_path)
+            file_mode = stat.S_IMODE(existing_stat.st_mode)
+            owner = (existing_stat.st_uid, existing_stat.st_gid)
+        except FileNotFoundError:
+            file_mode = 0o640
+            owner = None
+
+        temp_path = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="wb",
+                dir=directory,
+                prefix=".aops-config-",
+                suffix=".tmp",
+                delete=False,
+            ) as file:
+                temp_path = file.name
+                file.write(data)
+                file.flush()
+                os.fsync(file.fileno())
+            if owner is not None:
+                try:
+                    os.chown(temp_path, owner[0], owner[1])
+                except OSError as error:
+                    logging.warning(
+                        "Failed to preserve ownership of %s: %s", save_path, error
+                    )
+            os.chmod(temp_path, file_mode)
+            os.replace(temp_path, save_path)
+        except Exception:
+            if temp_path:
+                try:
+                    os.unlink(temp_path)
+                except OSError:
+                    pass
+            raise
 
     def is_valid_yaml(self, yaml_str: str) -> bool:
         """
