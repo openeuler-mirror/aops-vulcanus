@@ -84,3 +84,16 @@ class TestAlign(unittest.TestCase):
     def test_align_with_no_non_empty_series_returns_empty(self):
         self.assertEqual(align(5, [1, 12], {}), {})
         self.assertEqual(align(5, [1, 12], {"key1": [], "key2": []}), {})
+
+    def test_align_with_empty_series_keeps_other_series(self):
+        period = 5
+        time_range = [1, 12]
+        data = {
+            "key1": [[1, 3], [3, 5], [7, 1], [15, 2]],
+            "key2": [],
+        }
+
+        res = align(period, time_range, data)
+
+        self.assertEqual(res["key1"], [[1, 3], [6, 1], [11, 2]])
+        self.assertEqual(res["key2"], [])
